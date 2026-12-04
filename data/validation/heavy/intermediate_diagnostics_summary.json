@@ -1,0 +1,28 @@
+{
+  "numerical_failure_cases": 2745,
+  "valid_input_rejections": 64,
+  "counterfactual_dirty_price_errors": {
+    "optimized_dirty_absolute_error": {
+      "cases": 2745,
+      "within_1e-8": 0,
+      "max_absolute_error": "625.1427410463529469834393858219243238432029430595068707",
+      "mean_absolute_error": "2.104057374908292523660304073239989161482616896884903124245742714947905",
+      "median_absolute_error": "0.0000015851247769895296341233402751838634339819148566325740895"
+    },
+    "kahan_dirty_error_vs_decimal": {
+      "cases": 2745,
+      "within_1e-8": 6,
+      "max_absolute_error": "655.1427410463529469834393858219243238432029430595068707",
+      "mean_absolute_error": "2.125924951473815091040741855942801322513106205773818429361004245352277",
+      "median_absolute_error": "0.0000015924634266375827822391553618859570661434032885388111223"
+    },
+    "direct_pow_dirty_error_vs_decimal": {
+      "cases": 2745,
+      "within_1e-8": 67,
+      "max_absolute_error": "812.9296976120652287508195205474750183664952371041788269",
+      "mean_absolute_error": "3.406634685785361164892894938216569327440127903626113712316660954044444",
+      "median_absolute_error": "0.0000020192434481177969264470492142794898942297808844135512883"
+    }
+  },
+  "interpretation": "Kahan changes only summation; direct_pow recomputes each discount factor with StrictMath.pow but retains binary64 inputs and accumulation. Neither counterfactual changes the production implementation."
+}

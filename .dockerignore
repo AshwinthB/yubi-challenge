@@ -1,0 +1,5 @@
+target/
+output/*
+.git
+.vscode
+.idea

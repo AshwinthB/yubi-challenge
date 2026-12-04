@@ -1,0 +1,16 @@
+{
+  "total" : 100000,
+  "succeeded" : 96000,
+  "failed" : 4000,
+  "failures_by_error_code" : {
+    "INVALID_COUPON_RATE" : 536,
+    "INVALID_CURRENCY" : 481,
+    "INVALID_FREQUENCY" : 495,
+    "UNSUPPORTED_STUB" : 2000,
+    "YIELD_OUT_OF_RANGE" : 488
+  },
+  "kernel" : "REFERENCE",
+  "snapshot_id" : "YUBI-MARKET-2026-12-04-001",
+  "elapsed_ms" : 52177,
+  "engine_version" : "0.0.1-SNAPSHOT"
+}

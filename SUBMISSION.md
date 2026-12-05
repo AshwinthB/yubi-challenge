@@ -2,7 +2,7 @@
 - **Candidate Name:** Ashwinth B
 - **Institution & Roll Identifier:** Anna University – College of Engineering, Guindy (CEG) | 2023103583
 - **GitHub Repository:** [https://github.com/AshwinthB/yubi-challenge](https://github.com/AshwinthB/yubi-challenge)
-- **Target Commit Hash:** `[INSERT FINAL FROZEN COMMIT SHA]`
+- **Target Commit Hash:** `b3459cf1a7d573d3e2a7438ab5cd57a450105d1e`
 
 ## 1. Problem Definition
 Develop a deterministic, high-throughput bond pricing engine supporting market data, bond conventions, day-count calculations, coupon schedules, cash flows, risk analytics, and price elasticity of demand. The engine must produce accurate, reproducible results across dynamic bond inputs and financial conventions.

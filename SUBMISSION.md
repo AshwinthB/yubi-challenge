@@ -2,27 +2,27 @@
 - **Candidate Name:** Ashwinth B
 - **Institution & Roll Identifier:** Anna University – College of Engineering, Guindy (CEG) | 2023103583
 - **GitHub Repository:** [https://github.com/AshwinthB/yubi-challenge](https://github.com/AshwinthB/yubi-challenge)
-- **Target Commit Hash:** `[INSERT FINAL FROZEN COMMIT SHA]`
+- **Implementation Commit SHA:** `b3459cf1a7d573d3e2a7438ab5cd57a450105d1e`
 
 ## 1. Problem Definition
-Develop a deterministic, high-throughput bond pricing engine supporting market data, bond conventions, day-count calculations, coupon schedules, cash flows, risk analytics, and price elasticity of demand. The engine must produce accurate, reproducible results across dynamic bond inputs and financial conventions.
+Develop a deterministic, high-throughput bond pricing engine supporting market data, bond conventions, day-count calculations, coupon schedules, cash flows, risk analytics, and price elasticity of demand. The engine produces reproducible results across dynamic bond inputs and financial conventions.
 
 ## 2. Solution Approach with Use Case
 The application supports two workflows:
 
 - **Batch:** Processes bond, market, and demand CSV files, validates records, and generates pricing results, elasticity results, and execution summaries.
-- **Interactive:** Allows users to enter bond details, submit pricing requests, compare two pricing kernels, and view future cash flows.
+- **Interactive:** Accepts bond terms, submits pricing requests to both kernels, and displays backend-generated cash flows.
 
-The reference kernel prioritizes numerical precision, while the optimized kernel targets computational efficiency. Their comparison provides an additional numerical validation mechanism.
+The reference kernel prioritizes numerical precision; the optimized kernel targets computational efficiency. Comparing them provides an additional numerical validation mechanism.
 
 ## 3. User Interface Design
-The React and TypeScript frontend provides a batch-results dashboard and an Interactive Pricing interface. Users enter bond terms, settlement dates, yields, and supported conventions. The interface displays both kernel results and backend-generated cash flows. All financial calculations remain in the Java backend.
+The React and TypeScript frontend provides a batch-results dashboard and an Interactive Pricing interface. Users enter bond terms, settlement dates, yields, and supported conventions. It displays both kernel results and backend-generated cash flows; financial calculations remain in Java.
 
 ## 4. System Architecture & Technical Approach
 Built using Java 21, Spring Boot 3.4.4, Maven, React, TypeScript, and Docker Compose.
 
 - **ReferenceKernel:** BigDecimal with DECIMAL128 precision.
-- **OptimizedKernel:** Primitive double arithmetic with StrictMath.
+- **OptimizedKernel:** Uses primitive double arithmetic with StrictMath, with an 80-digit BigDecimal fallback when the absolute dirty price is at least 100,000 or the fractional exponent is negative.
 - **Day counts:** ACT/360, ACT/365F, ACT/ACT ISDA, ACT/ACT ICMA, 30/360 US, and 30E/360.
 - **Pricing and analytics:** Coupon schedules, accrued interest, clean/dirty prices, yield solving, duration, convexity, and DV01.
 - **Market analytics:** Quote processing and demand elasticity estimation.
@@ -33,28 +33,20 @@ Financial calculations are separated from Spring Boot. Docker Compose coordinate
 Tests verify dirty price = clean price + accrued interest, numerical kernel parity, schedule consistency, deterministic parallel execution, and bounded task submission. Edge cases include date boundaries, invalid currencies and frequencies, settlement validation, risk calculations, and unsupported inputs.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Latest recorded test results:
+Latest automated results: 159 Maven tests passed with no failures, errors, or skips; 25 frontend tests passed across four files.
 
-- 159 Maven tests passed; zero failures, errors, or skips.
-- 25 frontend tests passed.
+**Post-correction heavy validation:** A 100,000-case run used seed `20261205` and a 70-digit Decimal oracle. Both kernels priced all 96,000 valid cases; all 4,000 intentionally invalid or unsupported cases were rejected. Maximum absolute error was `5.0e-11` for ReferenceKernel and `5.842717291e-10` for OptimizedKernel; maximum kernel difference was approximately `6e-10`. All valid-case comparisons in this dataset were within `1e-8`.
 
-Separately recorded heavy validation:
+**Historical pre-correction baseline:** On that same heavy dataset, both kernels priced 95,936 of 96,000 valid cases and rejected 64 valid cases. OptimizedKernel's accuracy, counting valid-input failures, was 98.0271% of fields; its maximum absolute error was `625.1427410464`. These results predate the corrections and are superseded by the post-correction results above.
 
-- 100,000 cases using seed `20261205` and a 70-digit Decimal oracle.
-- 96,000 valid cases evaluated by both kernels; 4,000 invalid or unsupported cases rejected.
-- Maximum ReferenceKernel error: `5.0e-11`.
-- Maximum OptimizedKernel error: approximately `5.843e-10`.
-- Maximum kernel difference: approximately `6e-10`.
-- All valid-case comparisons within `1e-8`.
+**Historical separate independent validation:** A 517-row comparison (500 random valid bonds, 12 golden cases, and 5 invalid records) found 1,536/1,536 ReferenceKernel fields within `1e-8`. OptimizedKernel had 1,512/1,536 fields within tolerance; 24 clean/dirty checks across 12 records exceeded it. Its maximum absolute error was `0.000989865478415`. This was a distinct dataset from the heavy run.
 
-Docker measurements were separate: 158.6 seconds for a no-cache build and 19.2 seconds for subsequent startup. An uninterrupted clean-host run under three minutes remains unverified.
+Docker measurements were separate: a 158.6-second no-cache image build and 19.2-second subsequent startup. A clean-host run completing within three minutes has not been verified.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 BigDecimal prioritizes precision at higher computational cost; the optimized kernel improves efficiency but requires numerical validation. Parallel processing improves throughput but adds memory and coordination overhead. At 10× scale, likely bottlenecks include CSV parsing, cash-flow generation, memory allocation, and serialization. Proposed improvements include streaming, configurable chunks, reduced allocations, and partitioned processing.
 
 ## 8. AI Assistance Audit Log
-**Tools:** ChatGPT (GPT-6) and GitHub Copilot in VS Code.
+**Tools:** ChatGPT (GPT-6) and GitHub Copilot in VS Code. AI tools assisted with architecture, implementation, debugging, testing, and documentation; generated suggestions were reviewed and validated.
 
-AI tools assisted with architecture, implementation, debugging, testing, and documentation.
-
-**AI-assisted flaw and correction:** During Copilot-assisted development of Interactive Pricing, previous pricing results and cash flows remained visible after inputs changed. Review identified that input updates did not invalidate stored results. The correction clears both kernel results, the cash-flow schedule, and request-level errors when relevant inputs change. A regression test verifies that stale results disappear and updated results appear after resubmission.
+**AI-assisted flaw and correction:** During Copilot-assisted development of Interactive Pricing, previous pricing results and cash flows remained visible after inputs changed. Input changes now clear both kernel results, the cash-flow schedule, and request-level errors. Inputs are disabled while requests are pending to prevent late responses from restoring stale results. Regression tests cover invalidation, resubmission, and pending-request behavior.

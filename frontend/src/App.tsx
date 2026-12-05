@@ -19,6 +19,7 @@ import {
   getRunSummary,
 } from './api'
 import { displayValue, formatDate, formatPercent, average } from './format'
+import InteractivePricingPage from './InteractivePricingPage'
 import ResultsTable from './ResultsTable'
 import type {
   ElasticityOutputRow,
@@ -26,7 +27,7 @@ import type {
   RunSummary,
 } from './types'
 
-type PageId = 'overview' | 'pricing' | 'analytics' | 'elasticity' | 'batch' | 'cashflows'
+type PageId = 'overview' | 'pricing' | 'analytics' | 'elasticity' | 'batch' | 'cashflows' | 'interactive'
 type HealthStatus = 'checking' | 'connected' | 'disconnected'
 
 const navigation: { id: PageId; label: string; number: string }[] = [
@@ -36,6 +37,7 @@ const navigation: { id: PageId; label: string; number: string }[] = [
   { id: 'elasticity', label: 'Elasticity results', number: '04' },
   { id: 'batch', label: 'Batch summary', number: '05' },
   { id: 'cashflows', label: 'Cash flows', number: '06' },
+  { id: 'interactive', label: 'Interactive pricing', number: '07' },
 ]
 
 const pageText: Record<PageId, { title: string; description: string }> = {
@@ -62,6 +64,10 @@ const pageText: Record<PageId, { title: string; description: string }> = {
   cashflows: {
     title: 'Cash flow details',
     description: 'Cash flows are not included in the generated batch output files.',
+  },
+  interactive: {
+    title: 'Interactive bond pricing',
+    description: 'Submit bond terms to the Java pricing API and inspect kernel results and generated cash flows.',
   },
 }
 
@@ -172,15 +178,22 @@ export default function App() {
               <span className={`status-dot ${healthDotClass(health)}`} />
               {healthLabel(health)}
             </div>
-            <button className="secondary-button refresh-button" disabled={loading} onClick={() => void refreshOutputs()} type="button">
-              {loading ? 'Refreshing…' : '↻ Refresh results'}
-            </button>
+            {page !== 'interactive' && (
+              <button className="secondary-button refresh-button" disabled={loading} onClick={() => void refreshOutputs()} type="button">
+                {loading ? 'Refreshing…' : '↻ Refresh results'}
+              </button>
+            )}
           </div>
         </header>
 
         <main className="page-content">
           <div className="page-title">
-            <p className="eyebrow">YUBI BOND ENGINE <span className="read-only-label">READ ONLY</span></p>
+            <p className="eyebrow">
+              YUBI BOND ENGINE{' '}
+              <span className="read-only-label">
+                {page === 'interactive' ? 'LIVE JAVA API' : 'READ ONLY'}
+              </span>
+            </p>
             <h1>{title.title}</h1>
             <p className="page-description">{title.description}</p>
           </div>
@@ -231,6 +244,8 @@ function PageContent({
       return <BatchPage summary={data.summary} />
     case 'cashflows':
       return <CashFlowsPage />
+    case 'interactive':
+      return <InteractivePricingPage />
   }
 }
 

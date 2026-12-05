@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
+  getFinancialConventions,
   getElasticityResults,
   getHealth,
   getPricingResults,
@@ -13,12 +14,27 @@ import type {
   RunSummary,
 } from './types'
 
-vi.mock('./api', () => ({
-  getElasticityResults: vi.fn(),
-  getHealth: vi.fn(),
-  getPricingResults: vi.fn(),
-  getRunSummary: vi.fn(),
-}))
+vi.mock('./api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./api')>()
+  return {
+    ...actual,
+    getBondCashFlows: vi.fn(),
+    getFinancialConventions: vi.fn(),
+    getElasticityResults: vi.fn(),
+    getHealth: vi.fn(),
+    getPricingResults: vi.fn(),
+    priceBond: vi.fn(),
+    getRunSummary: vi.fn(),
+  }
+})
+
+const conventions = {
+  dayCounts: ['ACT_ACT_ICMA', 'THIRTY_E_360'],
+  couponPolicies: ['FIXED_PER_PERIOD', 'ACCRUAL_BASED'],
+  businessDayConventions: ['UNADJUSTED'],
+  frequencies: [0, 1, 2, 4],
+  unsupportedFeatures: [],
+}
 
 const pricingRows: PricingOutputRow[] = [
   makePricingRow('BOND-001', 'SUCCESS', '102.4985060406'),
@@ -57,6 +73,7 @@ describe('read-only dashboard', () => {
     vi.mocked(getElasticityResults).mockResolvedValue({ data: elasticityRows, lastModified: '2026-12-04T10:00:00Z' })
     vi.mocked(getRunSummary).mockResolvedValue({ data: summary, lastModified: '2026-12-04T10:00:00Z' })
     vi.mocked(getHealth).mockResolvedValue()
+    vi.mocked(getFinancialConventions).mockResolvedValue(conventions)
   })
 
   it('loads generated results and displays actual summary values', async () => {
@@ -129,6 +146,18 @@ describe('read-only dashboard', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot connect to the Bond Engine API.')
     await waitFor(() => expect(screen.getAllByText('API unavailable')).toHaveLength(2))
+  })
+
+  it('adds interactive pricing while retaining the existing dashboard sections', async () => {
+    render(<App />)
+    await screen.findByText('Bond engine overview')
+    fireEvent.click(screen.getByRole('button', { name: /Interactive pricing/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Bond contract and valuation inputs' })).toBeInTheDocument()
+    expect(getFinancialConventions).toHaveBeenCalledOnce()
+
+    fireEvent.click(screen.getByRole('button', { name: /Pricing results/ }))
+    expect(await screen.findByText('102.4985060406')).toBeInTheDocument()
   })
 })
 

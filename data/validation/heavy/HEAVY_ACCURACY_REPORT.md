@@ -58,10 +58,14 @@ The final single-run batch summaries report 52,177 ms for ReferenceKernel and
 27,691 ms for OptimizedKernel. These are operational elapsed times, not a
 controlled benchmark.
 
-Validation after the approved changes: Maven passed all 158 tests; frontend
-passed 14 tests across 3 files; the Docker image build passed; and the focused
-2,809-case pricing regression passed for both kernels. The 11-case DV01
-regression and current 100,000-case Docker batches also completed successfully.
+The numerical metrics below are from the recorded post-correction 100,000-case
+run; that heavy dataset was not rerun during the final submission audit. At the
+time of that run, Maven passed 158 tests and frontend passed 14 tests across
+3 files. A later final-audit run passed 159 Maven tests and 25 frontend tests;
+the clean Maven test and package commands, frontend tests, and production build
+were rerun without changing financial logic. The 11-case DV01 regression and
+Docker image build are also historical results from the post-correction
+validation.
 
 Current SHA-256:
 

@@ -8,10 +8,14 @@ import com.yubi.bondengine.api.dto.DemandObservationDto;
 import com.yubi.bondengine.api.dto.ElasticityRequestDto;
 import com.yubi.bondengine.api.dto.PriceRequestDto;
 import com.yubi.bondengine.api.dto.YieldRequestDto;
+import com.yubi.bondengine.api.mapper.ApiMapper;
 import com.yubi.bondengine.app.BatchExecutionService;
 import com.yubi.bondengine.app.BondEngineApplication;
 import com.yubi.bondengine.batch.BatchRunConfig;
+import com.yubi.bondengine.domain.PricingRequest;
 import com.yubi.bondengine.domain.KernelType;
+import com.yubi.bondengine.marketdata.MarketDataSnapshot;
+import com.yubi.bondengine.pricing.PricingEngineFacade;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +31,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -53,6 +58,15 @@ class FinancialApiTest {
     @Autowired
     private BatchRunConfig defaultConfig;
 
+    @Autowired
+    private ApiMapper apiMapper;
+
+    @Autowired
+    private PricingEngineFacade pricingEngine;
+
+    @Autowired
+    private MarketDataSnapshot marketDataSnapshot;
+
     @Test
     void priceSerializesBigDecimalWithTenPlacesAndPromptFourPar() throws Exception {
         ResponseEntity<String> response = restTemplate.postForEntity(
@@ -70,6 +84,61 @@ class FinancialApiTest {
         assertEquals("100.0000000000", body.get("cleanPricePer100").textValue());
         assertEquals("100.0000000000", body.get("dirtyPricePer100").textValue());
         assertEquals("SUCCESS", body.get("status").textValue());
+    }
+
+    @Test
+    void interactivePriceAndCashFlowEndpointsMatchTheJavaFinancialFacade() throws Exception {
+        BondDto bondDto = promptFourBond();
+        LocalDate settlementDate = LocalDate.of(2026, 3, 15);
+        var bond = apiMapper.toBond(bondDto);
+
+        for (KernelType kernel : KernelType.values()) {
+            BigDecimal requestedYield = new BigDecimal("0.08");
+            ResponseEntity<String> response = restTemplate.postForEntity(
+                    "/api/v1/price",
+                    new PriceRequestDto(
+                            bondDto, settlementDate, requestedYield, null, kernel.name()),
+                    String.class);
+
+            assertEquals(200, response.getStatusCode().value());
+            JsonNode body = objectMapper.readTree(response.getBody());
+            var expected = pricingEngine.price(
+                    new PricingRequest(bond, settlementDate, requestedYield, null, kernel),
+                    marketDataSnapshot);
+            assertDecimalEquals(expected.cleanPricePer100(), body.get("cleanPricePer100").textValue());
+            assertDecimalEquals(expected.dirtyPricePer100(), body.get("dirtyPricePer100").textValue());
+            assertDecimalEquals(expected.accruedPer100(), body.get("accruedPer100").textValue());
+            assertDecimalEquals(expected.macaulayDuration(), body.get("macaulayDuration").textValue());
+            assertDecimalEquals(expected.modifiedDuration(), body.get("modifiedDuration").textValue());
+            assertDecimalEquals(expected.dv01Per100(), body.get("dv01Per100").textValue());
+        }
+
+        ResponseEntity<String> cashFlowsResponse = restTemplate.postForEntity(
+                "/api/v1/cashflows",
+                new CashFlowsRequestDto(bondDto, settlementDate),
+                String.class);
+        assertEquals(200, cashFlowsResponse.getStatusCode().value());
+        JsonNode cashFlowsBody = objectMapper.readTree(cashFlowsResponse.getBody());
+        var expectedCashFlows = pricingEngine.cashFlows(bond, settlementDate);
+        assertEquals(
+                expectedCashFlows.futureCashFlows().size(),
+                cashFlowsBody.get("futureCashFlows").size());
+        assertEquals(
+                expectedCashFlows.couponPeriodCounts().previousCouponDate().toString(),
+                cashFlowsBody.get("previousCouponDate").textValue());
+        assertEquals(
+                expectedCashFlows.couponPeriodCounts().nextCouponDate().toString(),
+                cashFlowsBody.get("nextCouponDate").textValue());
+        for (int index = 0; index < expectedCashFlows.futureCashFlows().size(); index++) {
+            var expectedFlow = expectedCashFlows.futureCashFlows().get(index);
+            JsonNode actualFlow = cashFlowsBody.get("futureCashFlows").get(index);
+            assertEquals(expectedFlow.unadjustedDate().toString(), actualFlow.get("unadjustedDate").textValue());
+            assertEquals(expectedFlow.accrualStart().toString(), actualFlow.get("accrualStart").textValue());
+            assertEquals(expectedFlow.accrualEnd().toString(), actualFlow.get("accrualEnd").textValue());
+            assertDecimalEquals(expectedFlow.couponAmount(), actualFlow.get("couponAmountPer100").textValue());
+            assertDecimalEquals(expectedFlow.principalAmount(), actualFlow.get("principalAmountPer100").textValue());
+            assertDecimalEquals(expectedFlow.total(), actualFlow.get("totalPer100").textValue());
+        }
     }
 
     @Test
@@ -245,6 +314,13 @@ class FinancialApiTest {
                 LocalDate.of(2030, 3, 15), "ACT_ACT_ICMA", "FIXED_PER_PERIOD",
                 "PERIODIC_COUPON_YIELD_STREET", "UNADJUSTED", "TEST", false,
                 new BigDecimal("100"));
+    }
+
+    private static void assertDecimalEquals(BigDecimal expected, String actual) {
+        assertEquals(
+                0,
+                expected.setScale(10, RoundingMode.HALF_EVEN)
+                        .compareTo(new BigDecimal(actual)));
     }
 
     private static DemandObservationDto observation(String id, String price, String quantity) {

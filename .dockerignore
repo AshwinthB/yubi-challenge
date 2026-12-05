@@ -3,3 +3,13 @@ output/*
 .git
 .vscode
 .idea
+frontend/node_modules/
+frontend/dist/
+data/validation/**
+!data/validation/heavy/
+!data/validation/heavy/failure_trace_input.csv
+!data/validation/heavy/decimal_reference.csv
+!data/validation/heavy/remaining_risk_failure_intermediates.csv
+**/.env
+**/.env.*
+!**/.env.example

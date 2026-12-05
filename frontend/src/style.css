@@ -386,6 +386,84 @@ textarea:focus-visible {
   padding: 20px;
 }
 
+.interactive-form-panel {
+  padding: 20px;
+}
+
+.interactive-form-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.interactive-form-grid .interactive-field {
+  min-width: 0;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.interactive-actions {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.interactive-actions [role='status'] {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.interactive-results-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.interactive-result-panel {
+  min-width: 0;
+}
+
+.interactive-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+
+.interactive-metrics .metric-card {
+  min-width: 0;
+  padding: 13px;
+}
+
+.interactive-metrics .metric-value {
+  font-size: clamp(16px, 1.7vw, 22px);
+  overflow-wrap: anywhere;
+}
+
+.interactive-period-details {
+  margin-bottom: 16px;
+}
+
+.interactive-cashflow-table {
+  min-width: 1020px;
+}
+
+.interactive-cashflow-table caption {
+  color: var(--muted);
+  font-size: 10px;
+  padding: 0 0 9px;
+  text-align: left;
+}
+
 .form-grid {
   display: grid;
   gap: 14px;
@@ -822,6 +900,10 @@ tbody tr:hover {
   .form-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .interactive-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
@@ -904,6 +986,15 @@ tbody tr:hover {
   }
 
   .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .interactive-form-grid,
+  .interactive-results-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .interactive-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
